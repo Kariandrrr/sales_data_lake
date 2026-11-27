@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import os
 import tempfile
 from datetime import date
@@ -46,6 +47,14 @@ def _incremental_tables(engine) -> set[str]:
     return {row[0] for row in rows}
 
 
+def _md5_file(path: str) -> str:
+    digest = hashlib.md5()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1024 * 1024), b""):
+            digest.update(block)
+        return digest.hexdigest()
+
+
 def _write_table_chunked(
     engine, table: str, dt: str | None = None, incremental: bool = False
 ) -> tuple[str | None, int]:
@@ -72,9 +81,10 @@ def _write_table_chunked(
             )
 
             first = next(chunks, None)
-            if first is None:
+
+            if first is None or len(first) == 0:
                 if incremental:
-                    print(f"  no new rows for '{table}' on {dt} — skipping")
+                    print(f" no new rows for '{table}' on {dt} — skipping")
                     os.unlink(tmp_path)
                     return None, 0
                 raise RuntimeError(f"Table '{table}' is empty — nothing to write")
@@ -131,12 +141,26 @@ def extract_to_bronze(tables: list[str] | None = None, dt: str | None = None) ->
         raise ValueError("Error: Missing required environment variables in .env file.")
 
     engine = create_engine(settings.DATABASE_URL)
-    incremental = _incremental_tables(engine)
+    try:
+        incremental = _incremental_tables(engine)
 
-    print("--- Starting extraction pipeline to MinIO (Bronze layer) ---")
-    print(f"Incremental tables (daily deltas): {sorted(incremental) or 'none'}")
+        print("--- Starting extraction pipeline to MinIO (Bronze layer) ---")
+        print(f"Incremental tables (daily deltas): {sorted(incremental) or 'none'}")
 
-    ensure_bucket_exists(settings.BRONZE_BUCKET)
+        ensure_bucket_exists(settings.BRONZE_BUCKET)
+
+        results = _extract_all(engine, tables, incremental, dt)
+    finally:
+        engine.dispose()
+
+    print("=== Extraction to Bronze Layer Completed Successfully! ===")
+    return results
+
+
+def _extract_all(
+    engine, tables: list[str], incremental: set[str], dt: str
+) -> list[dict]:
+    results: list[dict] = []
 
     for table in tables:
         print(f"Extracting table '{table}' from Postgres...")
@@ -147,12 +171,15 @@ def extract_to_bronze(tables: list[str] | None = None, dt: str | None = None) ->
         )
 
         if tmp_path is None:
+            results.append({"table": table, "rows": 0, "key": None, "md5": None})
             continue
 
         if is_incremental:
             s3_key = f"bronze/dt={dt}/{table}/{table}.parquet"
         else:
             s3_key = f"bronze/{table}/{table}.parquet"
+
+        md5 = _md5_file(tmp_path)
 
         try:
             print(
@@ -165,9 +192,9 @@ def extract_to_bronze(tables: list[str] | None = None, dt: str | None = None) ->
             os.unlink(tmp_path)
 
         print(f"✓ Successfully stored '{table}' in Bronze layer.\n")
+        results.append({"table": table, "rows": rows, "key": s3_key, "md5": md5})
 
-    engine.dispose()
-    print("=== Extraction to Bronze Layer Completed Successfully! ===")
+    return results
 
 
 if __name__ == "__main__":
@@ -177,7 +204,10 @@ if __name__ == "__main__":
     parser.add_argument(
         "--table",
         action="append",
-        help="tables to extract from Postgres tables",
+        dest="tables",
+        metavar="TABLE",
+        help="table to extract (repeatable: --table orders --table order_items); "
+        "omit to extract all nine",
     )
     parser.add_argument(
         "--dt",
