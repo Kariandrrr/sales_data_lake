@@ -49,7 +49,7 @@ The rebuild splits **EL from T**:
        │  python: load_data.py
        ▼
 ┌──────────────────────────────┐
-│  Postgres  sales_db.public   │   9 tables
+│  Postgres  sales_db.public   │   8 tables
 └──────┬───────────────────────┘
        │  python: extract_to_bronze.py  (read_sql_table → to_parquet → upload)
        ▼
