@@ -1,8 +1,11 @@
 # Sales Data Lake
 
-A data pipeline for the Olist e-commerce dataset: **Python for EL, dbt for transformations, ClickHouse as the analytical store, Airflow for orchestration, Metabase for BI.**
+A data pipeline for the Olist e-commerce dataset: **Python for EL, dbt for transformations, ClickHouse as the analytical
+store, Airflow for orchestration, Metabase for BI.**
 
-The project started as a pure-pandas pipeline where ClickHouse was only used as a file viewer over Parquet in MinIO. It has been rebuilt so that the columnar database actually does its job — storing and serving analytical tables — while dbt owns the transformation layer.
+The project started as a pure-pandas pipeline where ClickHouse was only used as a file viewer over Parquet in MinIO. It
+has been rebuilt so that the columnar database actually does its job — storing and serving analytical tables — while dbt
+owns the transformation layer.
 
 ---
 
@@ -16,9 +19,8 @@ CSV → Postgres → Parquet in MinIO → pandas transforms → Parquet → Clic
 
 Three problems with that:
 
-
 | Problem                                                    | Consequence                                                                    |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
+|------------------------------------------------------------|--------------------------------------------------------------------------------|
 | ClickHouse was a`SELECT * FROM s3(...)` wrapper            | every Metabase query re-read the Parquet file; the columnar engine did no work |
 | All transformations ran in pandas memory                   | does not scale past a single machine                                           |
 | Validation was a standalone`validate_order_data.py` script | easy to forget, no schema contract, no history                                 |
@@ -26,7 +28,8 @@ Three problems with that:
 The rebuild splits **EL from T**:
 
 - **EL stays in Python** — it is good at talking to Postgres and S3.
-- **T moves to dbt** — declarative SQL, dependency graph inferred from `ref()`, tests living next to models, generated lineage.
+- **T moves to dbt** — declarative SQL, dependency graph inferred from `ref()`, tests living next to models, generated
+  lineage.
 - **ClickHouse stores silver and gold as `MergeTree` tables** — Metabase reads from disk, not from object storage.
 
 ---
@@ -83,10 +86,9 @@ Each layer reads only from the layer above it. Any layer can be rebuilt without 
 
 ## Stack
 
-
 | Layer          | Technology                          | Role                                    |
-| -------------- | ----------------------------------- | --------------------------------------- |
-| Extraction     | Python 3.12, pandas, SQLAlchemy     | CSV → Postgres, Postgres → Parquet    |
+|----------------|-------------------------------------|-----------------------------------------|
+| Extraction     | Python 3.12, pandas, SQLAlchemy     | CSV → Postgres, Postgres → Parquet      |
 | Object storage | MinIO (S3-compatible)               | bronze archive                          |
 | File format    | Parquet                             | columnar, schema-carrying, compressible |
 | Warehouse      | ClickHouse 26.9                     | silver + gold,`MergeTree`, S3 engine    |
@@ -137,8 +139,7 @@ data_lakehouse/
 │       └── medallion_pipeline.py   bronze → dbt silver → dbt gold → docs
 │
 └── security/
-    ├── roots/postgres_roles.sql
-    └── views/clickhouse_views.sql  (legacy, replaced by dbt mart tables)
+    └── roots/postgres_roles.sql
 ```
 
 ---
@@ -147,7 +148,8 @@ data_lakehouse/
 
 ### Sources (`raw`, ClickHouse, S3 engine)
 
-`orders`, `order_items`, `customers`, `products`, `sellers`, `order_payments`, `order_reviews`, `product_category_name_translation`.
+`orders`, `order_items`, `customers`, `products`, `sellers`, `order_payments`, `order_reviews`,
+`product_category_name_translation`.
 
 Each is declared once:
 
@@ -172,13 +174,13 @@ No joins, no aggregation — staging only makes sources usable.
 
 ### Intermediate (`silver`)
 
-`int_sales_base` — one row per order line, joined with customer, product, and category translation. Materialised as a table (not ephemeral) because three marts read it and the join is the most expensive operation in the project.
+`int_sales_base` — one row per order line, joined with customer, product, and category translation. Materialised as a
+table (not ephemeral) because three marts read it and the join is the most expensive operation in the project.
 
 ### Marts (`gold`)
 
-
 | Mart                      | Rows  | Grain        | Columns                                                                                                                 |
-| ------------------------- | ----- | ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+|---------------------------|-------|--------------|-------------------------------------------------------------------------------------------------------------------------|
 | `mart_sales_by_category`  | 74    | category     | `product_category_name_english`, `total_orders`, `total_items_sold`, `total_revenue`, `total_freight`, `avg_item_price` |
 | `mart_geo_analytics`      | 4 300 | state + city | `customer_state`, `customer_city`, `total_orders`, `unique_customers`, `total_spent`, `avg_freight_cost`                |
 | `mart_seller_performance` | 3 095 | seller       | `seller_id`, `total_orders_fulfilled`, `total_items_sold`, `total_gross_revenue`, `first_order_at`, `last_order_at`     |
@@ -201,9 +203,8 @@ docker compose -f airflow-docker/docker-compose.yaml up -d
 
 Services:
 
-
 | Service           | URL                   | Credentials                         |
-| ----------------- | --------------------- | ----------------------------------- |
+|-------------------|-----------------------|-------------------------------------|
 | MinIO console     | http://localhost:9001 | `minioadmin` / `minioadminpassword` |
 | Airflow           | http://localhost:8080 | generated admin password            |
 | Metabase          | http://localhost:3000 | setup on first run                  |
@@ -230,7 +231,8 @@ docker exec -i clickhouse-lakehouse clickhouse-client --password clickhouse --mu
 Verify ClickHouse can read bronze:
 
 ```sql
-SELECT count() FROM raw.orders;   -- expect ~99 441
+SELECT COUNT()
+FROM raw.orders; -- expect ~99 441
 ```
 
 ### 4. Build the dbt project
@@ -249,7 +251,8 @@ Or the whole thing at once:
 dbt build --target ch_prod --select +tag:gold --profiles-dir .
 ```
 
-The leading `+` matters: it selects **ancestors** too. `--select tag:gold` alone would skip `int_sales_base` and read whatever happens to be in the database.
+The leading `+` matters: it selects **ancestors** too. `--select tag:gold` alone would skip `int_sales_base` and read
+whatever happens to be in the database.
 
 ### 5. Point Metabase at `gold`
 
@@ -269,9 +272,11 @@ def dbt_silver() -> str:
 
 Task order: `bronze` (Python) → `dbt_silver` → `dbt_gold`.
 
-Adding a new mart does not require touching the DAG — put the `.sql` file under `models/marts/clickhouse/`, it inherits `tag:gold`, and the existing task picks it up.
+Adding a new mart does not require touching the DAG — put the `.sql` file under `models/marts/clickhouse/`, it inherits
+`tag:gold`, and the existing task picks it up.
 
-> **Naming rule:** no file under `dags/` may start with `dbt_`. dbt 1.12 treats every importable `dbt_*` module as a plugin and will try to import it, which breaks the CLI in surprising ways.
+> **Naming rule:** no file under `dags/` may start with `dbt_`. dbt 1.12 treats every importable `dbt_*` module as a
+> plugin and will try to import it, which breaks the CLI in surprising ways.
 
 ---
 
@@ -279,13 +284,12 @@ Adding a new mart does not require touching the DAG — put the `.sql` file unde
 
 26 tests replace the old `validate_order_data.py`.
 
-
 | Test                            | Where                                                         | What it protects                               |
-| ------------------------------- | ------------------------------------------------------------- | ---------------------------------------------- |
+|---------------------------------|---------------------------------------------------------------|------------------------------------------------|
 | `not_null`, `unique`            | keys of every staging model                                   | no duplicate or missing order/customer/product |
-| `relationships`                 | `order_items → orders/products/sellers`                      | referential integrity                          |
+| `relationships`                 | `order_items → orders/products/sellers`                       | referential integrity                          |
 | `accepted_values`               | `order_status`                                                | only the 8 known statuses                      |
-| `accepted_range`                | `item_price`, `freight_amount` ≥ 0                           | no negative money                              |
+| `accepted_range`                | `item_price`, `freight_amount` ≥ 0                            | no negative money                              |
 | `unique_combination_of_columns` | `(order_id, order_item_id)`, `(order_id, payment_sequential)` | composite keys                                 |
 | `unique_combination_of_columns` | `(customer_state, customer_city)` in `mart_geo_analytics`     | mart grain                                     |
 
@@ -300,28 +304,31 @@ Data tests are also the contract for the marts: `mart_geo_analytics` will fail i
 
 ## Engineering notes
 
-### Why `staging` is materialised as a table, not a view
+### Why `staging` is materialised as a view
 
-A view over `raw.*` is a view over an S3-engine table, which is a view over a Parquet file. Metabase would then read from MinIO on every query — exactly the problem this migration set out to fix. `table` reads the Parquet once and stores a `MergeTree` copy.
+The five `gold.*` marts are MergeTree tables in ClickHouse. Metabase queries
+them, so a dashboard never touches MinIO: it reads columns from local disk, and
+the cost of a dashboard refresh does not depend on object storage.
 
-### Memory
+`staging` and `intermediate` are views. They add no copies on disk and no heavy
+`INSERT SELECT` to the build; every `dbt build` re-reads the parquet files from
+bronze through them. At this volume (112k order items, ~55 MiB of parquet in
+bronze) that costs a few seconds, and it keeps the layers consistent by
+construction: there is no stored copy of silver that can drift away from bronze.
 
-ClickHouse runs with a small memory budget in this environment, so the pipeline is tuned for it:
-
-- `max_bytes_before_external_sort` / `max_bytes_before_external_group_by` — spill to disk instead of OOM
-- `join_algorithm: grace_hash` — hash join that can spill
-- `argMax` instead of `ORDER BY … LIMIT 1 BY` — streaming aggregation instead of a full sort
-- mart SQL avoids `ORDER BY` in the subquery; ordering is expressed via the table's `order_by`
-
-Per-query `max_memory_usage` is kept **below** the server-wide `max_server_memory_usage`. If it were above, the per-query limit would never fire and the server would die instead of the query.
+The trade-off is deliberate, and the switch is cheap. If reads from MinIO become
+the bottleneck, `dbt_project.yml` changes `staging` and `intermediate` to
+`+materialized: table`, silver becomes MergeTree, and the marts read local
+tables instead of object storage. Nothing else in the project has to change
+because the models address each other by `ref()`, not by physical location.
 
 ### Business-logic bugs found during the migration
 
-The pandas version had three defects. All are fixed in dbt, in a way that keeps downstream column names stable except where the old name described the wrong thing.
-
+The pandas version had three defects. All are fixed in dbt, in a way that keeps downstream column names stable except
+where the old name described the wrong thing.
 
 | Old                                                    | New                                     | Why                              |
-| ------------------------------------------------------ | --------------------------------------- | -------------------------------- |
+|--------------------------------------------------------|-----------------------------------------|----------------------------------|
 | `avg_order_value` held `min(order_purchase_timestamp)` | `first_order_at` + `last_order_at`      | the column was a date, not money |
 | `avg_freiht_cost`                                      | `avg_freight_cost`                      | typo                             |
 | `customer_zip_code_prefix` overwritten by its hash     | `zip_code_hash` alongside the original  | destroyed the source value       |
@@ -334,7 +341,7 @@ Renaming columns breaks dashboards. Two options were considered:
 1. Fix the Metabase cards (fine for three cards).
 2. Keep a compatibility view in the `default` database that re-aliases the new columns to the old names.
 
-Both are documented in `handoff/MEMORY.md`. The compatibility layer keeps dashboards working while `gold` stays clean.
+Both live in `src/scripts/` (`reconcile.sh`, `verify-dbt.sh`).
 
 ---
 
@@ -356,12 +363,13 @@ WHERE database IN ('silver','gold') AND name LIKE '%.%'"
 # 3. Idempotency — run twice, row counts must not change
 ```
 
-Row counts reconciled against the legacy Parquet marts to within 0.001%; the residual difference comes from deduplication (`argMax` picks the row with the highest price, pandas kept the first row — same row count, different values).
+Row counts reconciled against the legacy Parquet marts to within 0.001%; the residual difference comes from
+deduplication (`argMax` picks the row with the highest price, pandas kept the first row — same row count, different
+values).
 
 ---
 
-
-
 ## Dataset
 
-[Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) — ~100 000 orders, 2016–2018, 9 relational CSV files.
+[Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) — ~100 000
+orders, 2016–2018, 9 relational CSV files.

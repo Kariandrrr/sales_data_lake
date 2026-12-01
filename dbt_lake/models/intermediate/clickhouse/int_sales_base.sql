@@ -1,5 +1,3 @@
-{{ config(order_by='tuple()') }}
-
 with items as (select * from {{ ref('stg_ch__order_items') }}),
      orders as (select * from {{ ref('stg_ch__orders') }}),
      customers as (select * from {{ ref('stg_ch__customers') }}),

@@ -30,3 +30,6 @@ dbt = [
     "dbt-core>=1.12.5",
     "dbt-postgres>=1.11.0",
 ]
+dev = [
+    "ruff>=0.17.6",
+]

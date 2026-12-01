@@ -1,0 +1,13 @@
+dbt_lake:
+  target: ci
+  outputs:
+    ci:
+      type: clickhouse
+      driver: http
+      host: localhost
+      port: 8123
+      user: ci
+      password: ci
+      schema: ci
+      secure: false
+      threads: 1

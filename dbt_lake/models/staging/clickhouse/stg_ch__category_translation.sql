@@ -1,5 +1,3 @@
-{{ config( order_by='category_name') }}
-
 with source as (select *
                 from {{ source('ch_raw', 'product_category_name_translation') }}),
 

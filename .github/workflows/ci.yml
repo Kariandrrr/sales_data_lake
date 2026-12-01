@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group dbt
+      - run: uv run ruff check src airflow-docker/dags
+
+  dbt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group dbt
+      - run: uv run --group dbt dbt deps --project-dir dbt_lake --profiles-dir dbt_lake/.ci
+      - run: uv run --group dbt dbt parse --project-dir dbt_lake --profiles-dir dbt_lake/.ci --no-partial-parse
