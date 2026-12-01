@@ -31,7 +31,7 @@ def _variable():
 def _read_state() -> dict[str, str]:
     try:
         raw = _variable().get(STATE_KEY)
-    except Exception:
+    except Exception:  # noqa: BLE001 - any failure means "run dbt", never skip
         return {}
     try:
         return json.loads(raw)

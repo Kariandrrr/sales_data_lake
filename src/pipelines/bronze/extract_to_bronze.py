@@ -58,9 +58,8 @@ def _md5_file(path: str) -> str:
 def _write_table_chunked(
     engine, table: str, dt: str | None = None, incremental: bool = False
 ) -> tuple[str | None, int]:
-    tmp = tempfile.NamedTemporaryFile(suffix=".parquet", delete=False)
-    tmp_path = tmp.name
-    tmp.close()
+    with tempfile.NamedTemporaryFile(suffix=".parquet", delete=False) as tmp:
+        tmp_path = tmp.name
 
     try:
         with engine.connect().execution_options(stream_results=True) as conn:
