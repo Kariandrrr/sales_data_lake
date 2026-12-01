@@ -19,7 +19,7 @@ ROW_GROUP_SIZE = 100_000
 
 ALL_TABLES = [
     "customers",
-    "geolocation",
+    # "geolocation",
     "order_items",
     "order_payments",
     "order_reviews",
