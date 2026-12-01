@@ -139,8 +139,7 @@ data_lakehouse/
 │       └── medallion_pipeline.py   bronze → dbt silver → dbt gold → docs
 │
 └── security/
-    ├── roots/postgres_roles.sql
-    └── views/clickhouse_views.sql  (legacy, replaced by dbt mart tables)
+    └── roots/postgres_roles.sql
 ```
 
 ---
@@ -342,7 +341,7 @@ Renaming columns breaks dashboards. Two options were considered:
 1. Fix the Metabase cards (fine for three cards).
 2. Keep a compatibility view in the `default` database that re-aliases the new columns to the old names.
 
-Both are documented in `handoff/MEMORY.md`. The compatibility layer keeps dashboards working while `gold` stays clean.
+Both live in `src/scripts/` (`reconcile.sh`, `verify-dbt.sh`).
 
 ---
 
