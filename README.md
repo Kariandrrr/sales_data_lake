@@ -305,7 +305,7 @@ Data tests are also the contract for the marts: `mart_geo_analytics` will fail i
 
 ## Engineering notes
 
-### Why `staging` is materialised as a table, not a view
+### Why `staging` is materialised as a view
 
 The five `gold.*` marts are MergeTree tables in ClickHouse. Metabase queries
 them, so a dashboard never touches MinIO: it reads columns from local disk, and
