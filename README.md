@@ -1,5 +1,11 @@
 # Sales Data Lake
 
+Postgres → MinIO → ClickHouse, orchestrated by Airflow, modelled with dbt.
+
+[**Case study with screenshots →**](https://kariandrrr.github.io/de_portfolio/projects/project-1/)
+
+---
+
 A data pipeline for the Olist e-commerce dataset: **Python for EL, dbt for transformations, ClickHouse as the analytical
 store, Airflow for orchestration, Metabase for BI.**
 
