@@ -31,5 +31,5 @@ dbt = [
     "dbt-postgres>=1.11.0",
 ]
 dev = [
-    "ruff",
+    "ruff>=0.17.6",
 ]
