@@ -1,7 +1,3 @@
-{{ config(
-    order_by=['(order_id, order_item_id)']
-) }}
-
 with source as (select *
                 from {{ source('ch_raw', 'order_items') }}),
 

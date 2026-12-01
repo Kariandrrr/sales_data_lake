@@ -1,5 +1,3 @@
-{{ config(order_by='tuple()') }}
-
 with base as (select *
               from {{ ref('int_orders_delivery') }}),
 

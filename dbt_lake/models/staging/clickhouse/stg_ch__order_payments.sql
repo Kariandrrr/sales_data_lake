@@ -1,7 +1,3 @@
-{{ config(
-    order_by=['(order_id, payment_sequential)']
-) }}
-
 with source as (select *
                 from {{ source('ch_raw', 'order_payments') }}),
 

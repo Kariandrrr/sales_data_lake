@@ -1,7 +1,3 @@
-{{ config(
-    order_by=['review_id']
-) }}
-
 with source as (select *
                 from {{ source('ch_raw', 'order_reviews') }}),
 
