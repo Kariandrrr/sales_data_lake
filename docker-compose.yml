@@ -85,7 +85,6 @@ volumes:
   pgdata:
   miniodata:
   chdata:
-  clickhousedata:
   metabasedata:
 
 networks:
