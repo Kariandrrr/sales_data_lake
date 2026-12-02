@@ -19,7 +19,7 @@ ROW_GROUP_SIZE = 100_000
 
 ALL_TABLES = [
     "customers",
-    "geolocation",
+    # "geolocation",
     "order_items",
     "order_payments",
     "order_reviews",
@@ -214,4 +214,4 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    extract_to_bronze(args.table, dt=args.dt)
+    extract_to_bronze(args.tables, dt=args.dt)

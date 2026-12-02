@@ -7,16 +7,6 @@
 with base as (select *
               from {{ ref('int_orders_delivery') }}),
 
-     intermediate as (select order_id,
-                             order_item_id,
-                             customer_state,
-                             seller_id,
-                             seller_state,
-                             ordered_at,
-                             estimated_delivery_at,
-                             assumeNotNull(delivered_at) as delivered_at
-                      from src),
-
      final as (select order_id,
                       ordered_at,
                       order_item_id,

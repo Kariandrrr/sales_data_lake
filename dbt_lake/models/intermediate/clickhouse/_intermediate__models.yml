@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: int_sales_base
+    description: >
+      One row = one order item, joined with customer, product, seller and the
+      category translation. The single base for the sales, geo and seller marts:
+      the six-table join is written once and reused through ref().
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+      - name: order_item_id
+        data_tests:
+          - not_null
+
+  - name: int_orders_delivery
+    description: >
+      Delivered order items only, with the actual and estimated delivery dates.
+      Base for the delivery marts.
+
+  - name: int_orders_delivery_per_order
+    description: >
+      One row = one delivered order, collapsed from its items.
+      late_days = days between the estimated and the actual delivery, floored at 0.

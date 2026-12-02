@@ -1,45 +1,41 @@
-import os
+from __future__ import annotations
+
+from pathlib import Path
 
 import pandas as pd
-from dotenv import load_dotenv
 from sqlalchemy import create_engine
 
-load_dotenv()
+from config import settings
 
-DB_USER = os.getenv("POSTGRES_USER")
-DB_PASSWORD = os.getenv("POSTGRES_PASSWORD")
-DB_HOST = os.getenv("POSTGRES_HOST")
-DB_PORT = os.getenv("POSTGRES_PORT")
-DB_NAME = os.getenv("POSTGRES_DB")
+DATA_DIR = Path(__file__).resolve().parents[2] / "data_csv"
 
-if not all([DB_USER, DB_PASSWORD, DB_HOST, DB_PORT, DB_NAME]):
-    raise ValueError(
-        "Error: Missing environment variables! "
-        "Please check your local .env file in the project root."
-    )
 
-DB_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
-engine = create_engine(DB_URL)
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "../../data_csv")
-
-csv_files = [f for f in os.listdir(DATA_DIR) if f.endswith(".csv")]
-
-print("=== Starting raw data ingestion into PostgreSQL ===")
-
-for file_name in csv_files:
-    file_path = os.path.join(DATA_DIR, file_name)
-
-    table_name = (
+def table_name(file_name: str) -> str:
+    return (
         file_name.replace("olist_", "").replace("_dataset.csv", "").replace(".csv", "")
     )
 
-    print(f"Reading file: {file_name}...")
-    df = pd.read_csv(file_path)
 
-    print(f"Writing {len(df)} rows into table '{table_name}'...")
-    df.to_sql(table_name, engine, if_exists="replace", index=False)
-    print(f"✓ Table '{table_name}' successfully created and populated.\n")
+def main() -> int:
+    files = sorted(DATA_DIR.glob("*.csv"))
+    if not files:
+        print(f"no CSV files in {DATA_DIR}")
+        print("download the Olist dataset from Kaggle and put the 9 CSVs there")
+        return 1
 
-print("=== Raw data ingestion to PostgreSQL completed successfully! ===")
+    engine = create_engine(settings.DATABASE_URL)
+    try:
+        for path in files:
+            table = table_name(path.name)
+            frame = pd.read_csv(path)
+            frame.to_sql(table, engine, if_exists="replace", index=False)
+            print(f"  {table:<32} {len(frame):>7} rows")
+    finally:
+        engine.dispose()
+
+    print(f"loaded {len(files)} tables into {settings.DB_NAME}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

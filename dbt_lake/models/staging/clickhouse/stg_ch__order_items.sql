@@ -7,7 +7,8 @@ with source as (select *
                         seller_id,
                         toDecimal64(coalesce(price, 0), 2)                           as item_price,
                         toDecimal64(coalesce(freight_value, 0), 2)                   as freight_amount,
-                        parseDateTimeBestEffortOrNull(toString(shipping_limit_date)) as shipping_limit_at
+                        parseDateTimeBestEffortOrNull(toString(shipping_limit_date)) as shipping_limit_at,
+                        _ingested_at
                  from source
                  where order_id is not null
                    and order_item_id is not null),
@@ -19,7 +20,7 @@ with source as (select *
 
      dedupted as (select *
                   from valid
-                  order by item_price DESC
+                  order by _ingested_at desc nulls last
     limit 1 by (order_id, order_item_id))
 
 select *
