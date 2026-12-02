@@ -214,4 +214,4 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    extract_to_bronze(args.table, dt=args.dt)
+    extract_to_bronze(args.tables, dt=args.dt)
