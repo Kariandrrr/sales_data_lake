@@ -17,9 +17,6 @@ clean-targets:
   - "dbt_packages"
   - "logs"
 
-vars:
-  incremental_lookback_days: 3
-
 models:
   dbt_lake:
     +persist_docs:
@@ -30,11 +27,6 @@ models:
       +materialized: view
       +tags: [ "staging" ]
 
-      postgres:
-        +database: "sales_db"
-        +schema: "stg"
-        +tags: [ "postgres" ]
-
       clickhouse:
         +schema: "silver"
         +tags: [ "clickhouse", "silver" ]
@@ -42,6 +34,7 @@ models:
     intermediate:
       +materialized: view
       +tags: [ "intermediate" ]
+
       clickhouse:
         +schema: "silver"
         +tags: [ "clickhouse", "silver" ]
@@ -49,11 +42,6 @@ models:
     marts:
       +materialized: table
       +tags: [ "marts" ]
-
-      postgres:
-        +database: "sales_db"
-        +schema: "gold"
-        +tags: [ "postgres" ]
 
       clickhouse:
         +schema: "gold"
@@ -66,7 +54,3 @@ seeds:
     +schema: "seeds"
     +settings:
       async_insert: 0
-
-snapshots:
-  dbt_lake:
-    +target_schema: "snapshots"
