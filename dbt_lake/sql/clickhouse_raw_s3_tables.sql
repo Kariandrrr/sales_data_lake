@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS raw.orders
     `order_approved_at` Nullable(String),
     `order_delivered_carrier_date` Nullable(String),
     `order_delivered_customer_date` Nullable(String),
-    `order_estimated_delivery_date` Nullable(String)
+    `order_estimated_delivery_date` Nullable(String),
+    `_ingested_at` Nullable(DateTime64(6, 'UTC'))
 )
 ENGINE = S3('http://minio-lakehouse:9000/bronze/bronze/dt=*/orders/orders.parquet', '__MINIO_ACCESS_KEY__', '__MINIO_SECRET_KEY__', 'Parquet')
 ;
@@ -32,7 +33,8 @@ CREATE TABLE IF NOT EXISTS raw.order_items
     `seller_id` Nullable(String),
     `shipping_limit_date` Nullable(String),
     `price` Nullable(Float64),
-    `freight_value` Nullable(Float64)
+    `freight_value` Nullable(Float64),
+    `_ingested_at` Nullable(DateTime64(6, 'UTC'))
 )
 ENGINE = S3('http://minio-lakehouse:9000/bronze/bronze/dt=*/order_items/order_items.parquet', '__MINIO_ACCESS_KEY__', '__MINIO_SECRET_KEY__', 'Parquet')
 ;
@@ -43,7 +45,8 @@ CREATE TABLE IF NOT EXISTS raw.order_payments
     `payment_sequential` Nullable(Int32),
     `payment_type` Nullable(String),
     `payment_installments` Nullable(Int32),
-    `payment_value` Nullable(Float64)
+    `payment_value` Nullable(Float64),
+    `_ingested_at` Nullable(DateTime64(6, 'UTC'))
 )
 ENGINE = S3('http://minio-lakehouse:9000/bronze/bronze/dt=*/order_payments/order_payments.parquet', '__MINIO_ACCESS_KEY__', '__MINIO_SECRET_KEY__', 'Parquet')
 ;
@@ -56,7 +59,8 @@ CREATE TABLE IF NOT EXISTS raw.order_reviews
     `review_comment_title` Nullable(String),
     `review_comment_message` Nullable(String),
     `review_creation_date` Nullable(String),
-    `review_answer_timestamp` Nullable(String)
+    `review_answer_timestamp` Nullable(String),
+    `_ingested_at` Nullable(DateTime64(6, 'UTC'))
 )
 ENGINE = S3('http://minio-lakehouse:9000/bronze/bronze/dt=*/order_reviews/order_reviews.parquet', '__MINIO_ACCESS_KEY__', '__MINIO_SECRET_KEY__', 'Parquet')
 ;
