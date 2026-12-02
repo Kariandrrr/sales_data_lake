@@ -1,0 +1,15 @@
+#   cp dbt_lake/profiles.example.yml dbt_lake/profiles.yml
+
+dbt_lake:
+  target: ch_prod
+  outputs:
+    ch_prod:
+      type: clickhouse
+      driver: http
+      host: "{{ env_var('CLICKHOUSE_HOST', 'clickhouse-lakehouse') }}"
+      port: "{{ env_var('CLICKHOUSE_PORT', '8123') }}"
+      user: "{{ env_var('CLICKHOUSE_USER', 'default') }}"
+      password: "{{ env_var('CLICKHOUSE_PASSWORD', 'clickhouse') }}"
+      schema: gold
+      secure: false
+      threads: 4
