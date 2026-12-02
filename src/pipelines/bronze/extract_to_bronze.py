@@ -1,3 +1,18 @@
+"""Extract Postgres tables into the bronze layer of MinIO as Parquet.
+
+Tables that have an ``_ingested_at`` column in Postgres are written as one
+delta per logical date under ``bronze/dt=<ds>/<table>/``; every other table is
+written as a full snapshot to ``bronze/<table>/<table>.parquet``.
+
+Run from the ``src/`` directory:
+
+    cd src && uv run python -m pipelines.bronze.extract_to_bronze
+    cd src && uv run python -m pipelines.bronze.extract_to_bronze --dt 2026-11-26
+
+Prints one line per table and returns rows / key / md5 for each of them, which
+is what the DAG uses to decide whether anything changed since the last run.
+"""
+
 import argparse
 import hashlib
 import os
@@ -48,6 +63,11 @@ def _incremental_tables(engine) -> set[str]:
 
 
 def _md5_file(path: str) -> str:
+    """Content fingerprint of the parquet file, used to detect real changes.
+
+        Read in 1 MiB blocks so a large table does not have to fit in memory.
+        The file is on local disk at this point; no extra request to S3 is needed.
+        """
     digest = hashlib.md5()
     with open(path, "rb") as fh:
         for block in iter(lambda: fh.read(1024 * 1024), b""):
@@ -58,6 +78,16 @@ def _md5_file(path: str) -> str:
 def _write_table_chunked(
     engine, table: str, dt: str | None = None, incremental: bool = False
 ) -> tuple[str | None, int]:
+    """Write one table to a temporary parquet file, in chunks.
+
+        Returns (path, rows). For an incremental table with no rows for this date
+        it returns (None, 0) and writes nothing at all: an empty parquet file would
+        only add a useless object to the bucket.
+
+        A full snapshot that turns out to be empty raises instead. That means the
+        source table is broken or the load was never run, not that the day was
+        quiet, and uploading an empty file would hide it.
+        """
     with tempfile.NamedTemporaryFile(suffix=".parquet", delete=False) as tmp:
         tmp_path = tmp.name
 
@@ -112,7 +142,17 @@ def _write_table_chunked(
     return tmp_path, total
 
 
-def extract_to_bronze(tables: list[str] | None = None, dt: str | None = None) -> None:
+def extract_to_bronze(tables: list[str] | None = None, dt: str | None = None) -> list[dict]:
+    """Extract tables into bronze and describe what was written.
+
+        ``dt`` is the logical date for incremental tables; it defaults to today and
+        also becomes the ``dt=`` partition name. An unknown table name raises
+        instead of being skipped, so a typo cannot silently drop a table from the
+        pipeline.
+
+        Returns one dict per table: {"table", "rows", "key", "md5"}. ``key`` and
+        ``md5`` are None when an incremental table had no new rows for ``dt``.
+        """
     if dt is None:
         dt = date.today().isoformat()
 
@@ -159,6 +199,11 @@ def extract_to_bronze(tables: list[str] | None = None, dt: str | None = None) ->
 def _extract_all(
     engine, tables: list[str], incremental: set[str], dt: str
 ) -> list[dict]:
+    """Extract, upload and describe every requested table.
+
+        Kept separate from ``extract_to_bronze`` so the engine is closed in a
+        ``finally`` and the summary line is never printed for a failed run.
+        """
     results: list[dict] = []
 
     for table in tables:

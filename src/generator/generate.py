@@ -1,3 +1,15 @@
+"""Generate synthetic rows for one logical date, to exercise the delta path.
+
+The four fact tables get ~``rows`` new orders (with items, payments and
+reviews) whose ``_ingested_at`` is set to ``ds``. Running the extract and then
+the DAG for that date shows the incremental branch: bronze gets a new
+``dt=<ds>`` partition and dbt is triggered; running it again for the same date
+changes nothing and dbt is skipped.
+
+Run from the ``src/`` directory:
+
+    cd src && uv run python -m generator.generate --ds 2026-11-30 --rows 10
+"""
 import argparse
 from datetime import date
 from pathlib import Path
@@ -24,6 +36,16 @@ SCRIPTS = [
 
 
 def generate(ds: str | None = None, rows: int = 10, allow_future: bool = False) -> str:
+    """Replace the facts for ``ds`` with ~``rows`` freshly generated orders.
+
+        Rows for ``ds`` are deleted first, so the command is repeatable and does not
+        pile up duplicates on the same date. Everything runs in one transaction: a
+        failure halfway through leaves the previous rows in place.
+
+        Future dates are refused unless ``allow_future`` is set, because a partition
+        in the future will never be picked up by a scheduled run and looks like a
+        bug later. Returns the date that was written.
+        """
     ds = ds or date.today().isoformat()
     if not allow_future and ds > date.today().isoformat():
         raise SystemExit(
