@@ -1,35 +1,37 @@
 [project]
-name = "data-lakehouse"
+name = "sales_data_lake"
 version = "0.1.0"
-description = "Add your description here"
+description = "Postgres -> MinIO -> ClickHouse lakehouse orchestrated by Airflow, modelled with dbt"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "apache-airflow>=3.3.2",
-    "black>=26.5.1",
     "boto3>=1.43.97",
-    "boto3-stubs~=1.43.97",
     "botocore>=1.43.97",
     "cryptography>=50.0.1",
     "dbt-clickhouse>=1.10.3",
-    "dbt-core==1.12.6",
-    "ipykernel>=7.3.0",
+    "dbt-core>=1.12.6,<1.13",
     "pandas>=3.0.6",
     "pendulum>=3.2.0",
     "psycopg2-binary>=2.9.13",
     "pyarrow>=25.0.1",
     "pydantic-settings>=2.15.0",
-    "pyspark>=4.2.0",
-    "python-dotenv>=1.2.3",
     "sqlalchemy>=2.0.54",
 ]
 
 [dependency-groups]
 dbt = [
-    "dbt-clickhouse>=1.10.3",
-    "dbt-core>=1.12.5",
     "dbt-postgres>=1.11.0",
 ]
 dev = [
     "ruff>=0.17.6",
 ]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["dbt_lake", "airflow-docker/dags_archive"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "BLE", "EXE"]
+ignore = ["E501"]
